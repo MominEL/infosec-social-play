@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within
 </style></head><body>
 <div id="playerview">
   <div class="pv-top">MSc InfoSec Social</div>
-  <div id="pv-pick"><div class="pv-h">Your number</div><div class="numgrid" id="pv-grid"></div></div>
+  <div id="pv-pick" style="display:none"></div>
   <div id="pv-show" style="display:none"><div class="pv-card" id="pv-card"></div><button class="pri" id="pv-hide" style="margin-top:1em;width:100%;font-size:1.2em">Hide</button></div>
 </div>
 <div class="nohash" id="nohash" style="display:none">Scan the QR code on the big screen.</div>
@@ -37,20 +37,19 @@ const WORDS=[['Food','Pizza'],['Food','Sushi'],['Food','Chocolate'],['Drink','Co
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
 function impSet(seed,n,k){const r=mulberry(hashStr(seed));const a=Array.from({length:n},(_,i)=>i+1);for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return new Set(a.slice(0,Math.min(k,n-1)))}
-function parseImp(h){const m=/^imp-([a-z0-9]+)-(\d+)-(\d+)-(\d+)$/.exec(h);return m?{seed:m[1],n:+m[2],k:+m[3],w:+m[4]}:null}
-let pvTimer=null;
+function parseImp(h){const m=/^imp-([a-z0-9]+)-(\d+)-(\d+)-(\d+)-(\d+)$/.exec(h);return m?{seed:m[1],n:+m[2],k:+m[3],w:+m[4],seat:+m[5]}:null}
 function renderPlayer(r){
-  const W=WORDS[r.w]||WORDS[0];
-  $('#pv-pick').style.display='';$('#pv-show').style.display='none';
-  $('#pv-grid').innerHTML=Array.from({length:r.n},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('');
-  $$('#pv-grid button').forEach(b=>b.onclick=()=>{
-    const n=+b.dataset.n,imp=impSet(r.seed,r.n,r.k).has(n);
-    $('#pv-card').className='pv-card '+(imp?'imp':'crew');
-    $('#pv-card').innerHTML=imp?`<small>Number ${n}</small><div class="pv-word">You are the imposter</div><small>Category: ${esc(W[0])}. Blend in.</small>`:`<small>Number ${n}. The secret word is</small><div class="pv-word">${esc(W[1])}</div><small>Category: ${esc(W[0])}</small>`;
-    $('#pv-pick').style.display='none';$('#pv-show').style.display='';
-    clearTimeout(pvTimer);pvTimer=setTimeout(()=>$('#pv-hide').click(),15000);
-  });
-  $('#pv-hide').onclick=()=>{clearTimeout(pvTimer);$('#pv-pick').style.display='';$('#pv-show').style.display='none'};
+  const W=WORDS[r.w]||WORDS[0],key='sn_seat_'+r.seed;
+  let mine=null;try{mine=localStorage.getItem(key)}catch(e){}
+  if(mine&&+mine!==r.seat){$('#pv-pick').style.display='none';$('#pv-show').style.display='';$('#pv-card').className='pv-card crew';$('#pv-card').innerHTML='<small>You already have your number</small><div class="pv-word">Number '+(+mine)+'</div>';$('#pv-hide').style.display='none';return}
+  try{localStorage.setItem(key,String(r.seat))}catch(e){}
+  const imp=r.seat<=r.n&&impSet(r.seed,r.n,r.k).has(r.seat);
+  $('#pv-pick').style.display='none';$('#pv-show').style.display='';
+  const card=$('#pv-card'),btn=$('#pv-hide');btn.style.display='';
+  const paint=on=>{card.className='pv-card '+(on?(imp?'imp':'crew'):'crew');
+    card.innerHTML=on?(imp?`<small>Number ${r.seat}</small><div class="pv-word">You are the imposter</div>`:`<small>Number ${r.seat}</small><div class="pv-word">${esc(W[1])}</div>`):`<small>Number ${r.seat}</small><div class="pv-word">Hidden</div>`;
+    btn.textContent=on?'Hide':'Show again'};
+  let on=true;paint(on);btn.onclick=()=>{on=!on;paint(on)};
 }
 
 function go(){const r=parseImp(location.hash.slice(1));$('#playerview').style.display=r?'flex':'none';$('#nohash').style.display=r?'none':'';if(r)renderPlayer(r)}
