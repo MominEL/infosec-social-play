@@ -1,7 +1,6 @@
 # MSc InfoSec Social
 
-- `index.html` is the phone page. The imposters QR on the big screen opens this page.
-- `host/index.html` is the host games site (open it on the laptop).
+`index.html` is the imposters phone page that the QR code opens. It only holds the word list and the role logic, nothing else.
+The host games site is kept private on purpose, so the answers stay hidden.
 
-To go live: Settings > Pages > Deploy from branch `main` / root. The phone page is then at
-https://mominel.github.io/infosec-social-play/ and the host site at .../host/
+To go live: Settings > Pages > Deploy from branch `main` / root.
