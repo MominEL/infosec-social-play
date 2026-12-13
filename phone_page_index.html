@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MSc InfoSec Social</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}:root{--plum:#6a3690;--plum-d:#522a72;--plum-dd:#3b1c54;--gold:#f2b33d;--cream:#fbebbd;--ink:#2d1240;--orange:#ee8a3c;--green:#23805a;--red:#c9381f;--soft:#eadcf7;--line:rgba(251,235,189,.3);color-scheme:dark}
+body{background-color:var(--plum);background-image:linear-gradient(45deg,rgba(255,255,255,.04) 25%,transparent 25%),linear-gradient(-45deg,rgba(255,255,255,.04) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(255,255,255,.04) 75%),linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.04) 75%);background-size:120px 120px;background-position:0 0,0 60px,60px -60px,-60px 0;color:#fff;font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh;margin:0;font-size:clamp(15px,1.2vw,19px)}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:.5em 1em;background:var(--plum-dd);color:var(--cream);font-weight:700}
+button:hover{background:#2a1040}
+button.pri{background:var(--orange);color:var(--ink)}button.pri:hover{background:#f59d57}
+button.ok{background:var(--gold);color:var(--ink)}button.ok:hover{background:#f7c25e}
+button.gold{background:var(--cream);color:var(--ink)}button.gold:hover{background:#fff3cf}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.pv-top{font-family:Oswald,"Arial Narrow",Impact,sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;font-size:1.2em}
+.pv-h{font-family:Oswald,"Arial Narrow",Impact,sans-serif;font-size:2em;color:var(--cream);text-transform:uppercase;margin-bottom:.4em}
+.numgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.5em}
+.numgrid button{padding:.75em 0;font-size:1.25em;background:var(--cream);color:var(--ink)}
+.pv-card{border-radius:16px;padding:1.6em 1em;text-align:center;border:4px solid var(--cream);margin-top:.5em}
+.pv-card.crew{background:var(--cream);color:var(--ink)}
+.pv-card.imp{background:var(--red);color:#fff}
+.pv-card small{display:block;font-size:.9em;opacity:.85}
+.pv-word{font-family:Oswald,"Arial Narrow",Impact,sans-serif;font-size:3.1em;line-height:1.05;text-transform:uppercase;font-weight:600;margin:.2em 0;word-break:break-word}
+#playerview{display:flex;flex:1;flex-direction:column;gap:1em;padding:1.2em;overflow:auto;font-size:18px}
+.nohash{padding:2em;text-align:center;color:var(--cream)}
+</style></head><body>
+<div id="playerview">
+  <div class="pv-top">MSc InfoSec Social</div>
+  <div id="pv-pick"><div class="pv-h">Your number</div><div class="numgrid" id="pv-grid"></div></div>
+  <div id="pv-show" style="display:none"><div class="pv-card" id="pv-card"></div><button class="pri" id="pv-hide" style="margin-top:1em;width:100%;font-size:1.2em">Hide</button></div>
+</div>
+<div class="nohash" id="nohash" style="display:none">Scan the QR code on the big screen.</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const WORDS=[['Food','Pizza'],['Food','Sushi'],['Food','Chocolate'],['Drink','Coffee'],['Place','Library'],['Place','Airport'],['Place','Beach'],['Place','Gym'],['Place','Cinema'],['Place','Zoo'],['Animal','Elephant'],['Animal','Penguin'],['Animal','Dolphin'],['Instrument','Guitar'],['Instrument','Piano'],['Sport','Football'],['Sport','Tennis'],['Sport','Swimming'],['Job','Doctor'],['Job','Teacher'],['Job','Pilot'],['City','London'],['City','Paris'],['City','Tokyo'],['Object','Passport'],['Object','Umbrella'],['Object','Laptop'],['Object','Headphones'],['Brand','Netflix'],['Brand','Spotify'],['Event','Birthday'],['Event','Wedding'],['Event','Christmas'],['Nature','Rainbow'],['Nature','Volcano'],['Tech','Password'],['Tech','Firewall'],['Tech','Phishing'],['Tech','Encryption'],['Tech','VPN']];
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function impSet(seed,n,k){const r=mulberry(hashStr(seed));const a=Array.from({length:n},(_,i)=>i+1);for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return new Set(a.slice(0,Math.min(k,n-1)))}
+function parseImp(h){const m=/^imp-([a-z0-9]+)-(\d+)-(\d+)-(\d+)$/.exec(h);return m?{seed:m[1],n:+m[2],k:+m[3],w:+m[4]}:null}
+let pvTimer=null;
+function renderPlayer(r){
+  const W=WORDS[r.w]||WORDS[0];
+  $('#pv-pick').style.display='';$('#pv-show').style.display='none';
+  $('#pv-grid').innerHTML=Array.from({length:r.n},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('');
+  $$('#pv-grid button').forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.n,imp=impSet(r.seed,r.n,r.k).has(n);
+    $('#pv-card').className='pv-card '+(imp?'imp':'crew');
+    $('#pv-card').innerHTML=imp?`<small>Number ${n}</small><div class="pv-word">You are the imposter</div><small>Category: ${esc(W[0])}. Blend in.</small>`:`<small>Number ${n}. The secret word is</small><div class="pv-word">${esc(W[1])}</div><small>Category: ${esc(W[0])}</small>`;
+    $('#pv-pick').style.display='none';$('#pv-show').style.display='';
+    clearTimeout(pvTimer);pvTimer=setTimeout(()=>$('#pv-hide').click(),15000);
+  });
+  $('#pv-hide').onclick=()=>{clearTimeout(pvTimer);$('#pv-pick').style.display='';$('#pv-show').style.display='none'};
+}
+
+function go(){const r=parseImp(location.hash.slice(1));$('#playerview').style.display=r?'flex':'none';$('#nohash').style.display=r?'none':'';if(r)renderPlayer(r)}
+addEventListener('hashchange',go);go();
+</script></body></html>
