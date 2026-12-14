@@ -2349,16 +2349,16 @@ function newRound(){
   const n=Math.max(3,Math.min(99,+$('#n').value||32)),k=Math.max(1,Math.min(n-1,+$('#k').value||1));
   const w=Math.floor(Math.random()*WORDS.length);
   if(peer)try{peer.destroy()}catch(e){}
-  R={n,k,w,nums:shuffle(Array.from({length:n},(_,i)=>i+1)),imp:new Set(shuffle(Array.from({length:n},(_,i)=>i+1)).slice(0,k)),next:0,tok:{},id:'snimp'+Math.random().toString(36).slice(2,9)};
+  R={n,k,w,nums:shuffle(Array.from({length:n},(_,i)=>i+1)),imp:new Set(shuffle(Array.from({length:n},(_,i)=>i+1)).slice(0,k)),next:0,tok:new Map(),id:'snimp'+Math.random().toString(36).slice(2,9)};
   $('#cnt').textContent='0 / '+n;$('#keybox').style.display='none';$('#key').textContent='Show answer';$('#st').textContent='Starting...';
   $('#qr').textContent='Starting...';
   peer=new Peer(R.id,peerOpts());
   peer.on('open',()=>{drawQR(phoneBase()+'#'+R.id);$('#st').textContent='Live. Phones connect straight to this page, so keep it open.'});
   peer.on('error',e=>{$('#st').textContent='Connection problem ('+(e.type||e)+'). Use Backup QR.'});
   peer.on('connection',c=>{c.on('data',m=>{
-    if(!m||m.t!=='hi')return;
-    let num=R.tok[m.tok];
-    if(!num){if(R.next>=R.n){c.send({t:'full'});return}num=R.nums[R.next++];R.tok[m.tok]=num;$('#cnt').textContent=R.next+' / '+R.n}
+    if(!m||m.t!=='hi'||typeof m.tok!=='string'||m.tok.length>64)return;
+    let num=R.tok.get(m.tok);
+    if(!num){if(R.next>=R.n){c.send({t:'full'});return}num=R.nums[R.next++];R.tok.set(m.tok,num);$('#cnt').textContent=R.next+' / '+R.n}
     const imp=R.imp.has(num);c.send({t:'role',n:num,imp,w:imp?null:WORDS[R.w]});
   })});
 }
