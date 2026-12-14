@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en-GB"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://0.peerjs.com wss://0.peerjs.com http://127.0.0.1:9000 ws://127.0.0.1:9000; img-src data: blob:; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MSc InfoSec Social</title><link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box}:root{--plum:#6a3690;--plum-d:#522a72;--plum-dd:#3b1c54;--gold:#f2b33d;--cream:#fbebbd;--ink:#2d1240;--orange:#ee8a3c;--green:#23805a;--red:#c9381f;--soft:#eadcf7;--line:rgba(251,235,189,.3);color-scheme:dark}
 body{background-color:var(--plum);background-image:linear-gradient(45deg,rgba(255,255,255,.04) 25%,transparent 25%),linear-gradient(-45deg,rgba(255,255,255,.04) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,rgba(255,255,255,.04) 75%),linear-gradient(-45deg,transparent 75%,rgba(255,255,255,.04) 75%);background-size:120px 120px;background-position:0 0,0 60px,60px -60px,-60px 0;color:#fff;font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;min-height:100vh;margin:0;font-size:clamp(15px,1.2vw,19px)}
@@ -36,17 +36,18 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function peerOpts(){const q=new URLSearchParams(location.search).get('pk');if(!q)return {};const [h,p,sec]=q.split(':');return {host:h,port:+p,path:'/',secure:sec==='1'}}
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const card=$('#card'),btn=$('#btn');
+function clean(r){return r&&Number.isInteger(r.n)&&r.n>0&&r.n<1000&&(r.imp===true||r.imp===false)&&(r.imp||(typeof r.w==='string'&&r.w.length<40))?{n:r.n,imp:r.imp,w:r.imp?null:r.w}:null}
 function show(r){let on=true;const paint=()=>{card.className='card '+(on?(r.imp?'imp':'crew'):'crew');
   card.innerHTML=on?`<small>Number ${r.n}</small><div class="word">${r.imp?'You are the imposter':esc(r.w)}</div>`:`<small>Number ${r.n}</small><div class="word">Hidden</div>`;
   btn.textContent=on?'Hide':'Show again'};btn.style.display='';btn.onclick=()=>{on=!on;paint()};paint()}
 function msg(t,retry){card.className='card wait';card.innerHTML='<div class="word" style="font-size:1.8em">'+t+'</div>';btn.style.display=retry?'':'none';if(retry){btn.textContent='Try again';btn.onclick=()=>location.reload()}}
-const id=location.hash.slice(1);
+const id=location.hash.slice(1).slice(0,60);
 if(!id){msg('Scan the QR code on the big screen')}
 else{
  const saved=ls.get('sn_role_'+id);
- if(saved){try{show(JSON.parse(saved))}catch(e){}}
+ if(saved){try{const r=clean(JSON.parse(saved));if(r)show(r);else msg('Scan the QR code again')}catch(e){msg('Scan the QR code again')}}
  else if(id.startsWith('r-')){ // backup random mode: r-<seed>-<N>-<K>-<w>
-   const m=/^r-(\d+)-(\d+)-(\d+)-(\d+)$/.exec(id);const n=+m[2],k=+m[3];
+   const m=/^r-(\d+)-(\d+)-(\d+)-(\d+)$/.exec(id);if(!m){msg('Scan the QR code again');throw 0}const n=+m[2],k=+m[3];
    const r={n:1+Math.floor(Math.random()*n),imp:Math.random()<k/n,w:WORDS[+m[4]%WORDS.length]};ls.set('sn_role_'+id,JSON.stringify(r));show(r)}
  else{
   msg('Connecting...');
@@ -57,7 +58,7 @@ else{
   peer.on('error',fail);
   peer.on('open',()=>{const c=peer.connect(id,{reliable:true});
     c.on('open',()=>c.send({t:'hi',tok}));
-    c.on('data',m=>{if(m.t==='role'){done=true;const r={n:m.n,imp:m.imp,w:m.w};ls.set('sn_role_'+id,JSON.stringify(r));show(r);setTimeout(()=>{try{peer.destroy()}catch(e){}},1500)}else if(m.t==='full'){done=true;msg('Everyone already has a number')}});
+    c.on('data',m=>{if(m&&m.t==='role'&&clean(m)){done=true;const r=clean(m);ls.set('sn_role_'+id,JSON.stringify(r));show(r);setTimeout(()=>{try{peer.destroy()}catch(e){}},1500)}else if(m&&m.t==='full'){done=true;msg('Everyone already has a number')}});
     c.on('error',fail);});
  }
 }
