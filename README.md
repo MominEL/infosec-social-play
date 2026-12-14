@@ -1,6 +1,7 @@
-# MSc InfoSec Social
+# MSc InfoSec Social: imposters
 
-`index.html` is the imposters phone page that the QR code opens. It only holds the word list and the role logic, nothing else.
-The host games site is kept private on purpose, so the answers stay hidden.
+- `index.html`: the page phones open from the QR code. It asks the host page for one random number and role.
+- `host/index.html`: the host page. Open it on the laptop, set players and imposters, press New round, and show the QR.
 
-To go live: Settings > Pages > Deploy from branch `main` / root.
+Roles are chosen inside the host page while it runs and sent straight to each phone, so they are not in the code.
+Turn on Pages: Settings > Pages > Deploy from branch `main` / root.
